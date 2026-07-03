@@ -32,7 +32,7 @@ $id = (int) ($profile['id'] ?? 0);
 <div class="toolbar">
     <a class="btn" href="/platform/users">Tilbake</a>
     <a class="btn btn-primary" href="/platform/users/<?= $id ?>/edit">Rediger</a>
-    <a class="btn" href="/platform/roles?user_id=<?= $id ?>">Roller og tilganger</a>
+    <a class="btn" href="/platform/users/<?= $id ?>/edit#roles">Roller og tilganger</a>
     <?php if (!empty($profile['is_active'])): ?>
         <form class="inline-form" method="post" action="/platform/users/<?= $id ?>/deactivate"
               onsubmit="return confirm('Deaktivere denne brukeren?');">

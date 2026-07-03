@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $tenantId = (int) $tenant_id;
-$listPath = (string) ($list_path ?? '/platform/cuper');
+$listPath = (string) ($list_path ?? '/platform/tenants/' . $tenantId . '/edit');
 $purposeLabels = [
     'public' => 'Offentlig (public)',
     'admin' => 'Admin',
@@ -23,7 +23,7 @@ $purposeLabels = [
 $editDomain = is_array($edit_domain) ? $edit_domain : null;
 $showAddForm = $editDomain === null;
 ?>
-<section class="type-section domains-section">
+<section class="type-section domains-section" id="domains">
     <h2 class="type-section-title">Domener</h2>
     <p class="muted type-section-lead">
         Hostnavn knyttet til denne enheten. Sletting er permanent (ingen aktiv/inaktiv-status i databasen ennå).
@@ -59,7 +59,7 @@ $showAddForm = $editDomain === null;
                     <td><?= !empty($domain['is_primary']) ? 'Ja' : 'Nei' ?></td>
                     <td>
                         <?php if (!$isEditingThis): ?>
-                            <a href="<?= $h($listPath) ?>?edit_tenant=<?= $tenantId ?>&amp;edit_domain=<?= $did ?>#tenant-<?= $tenantId ?>">Rediger</a>
+                            <a href="<?= $h($listPath) ?>?edit_domain=<?= $did ?>#domains">Rediger</a>
                             ·
                             <form class="inline-form" method="post"
                                   action="/platform/tenants/<?= $tenantId ?>/domains/<?= $did ?>/delete"

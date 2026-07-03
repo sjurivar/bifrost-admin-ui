@@ -18,7 +18,7 @@ $tenantId = (int) ($tenant_id ?? 0);
 ?>
 <?php include __DIR__ . '/../_flash.php'; ?>
 
-<h1><?= $h((string) ($page['title'] ?? 'Organisasjoner')) ?></h1>
+<h1><?= $h((string) ($page['title'] ?? 'Arrangører')) ?></h1>
 <p class="lead"><?= $h((string) ($page['description'] ?? '')) ?></p>
 
 <?php include __DIR__ . '/docs/organizations.php'; ?>

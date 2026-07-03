@@ -19,7 +19,7 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBS
 $systemCodeLabel = TenantTypes::systemCodeLabel();
 $id = (int) ($tenant['id'] ?? 0);
 $status = (string) ($tenant['status'] ?? '');
-$listPath = (string) ($list_path ?? TenantTypes::listPathForType((string) ($tenant['tenant_type'] ?? 'cup')));
+$listPath = '/platform/tenants/' . $id . '/edit';
 $domains = $domains ?? [];
 ?>
 <h1><?= $h((string) ($tenant['name'] ?? 'Enhet')) ?></h1>

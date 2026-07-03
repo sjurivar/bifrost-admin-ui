@@ -13,13 +13,13 @@ declare(strict_types=1);
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $tenantId = (int) ($tenant_id ?? ($domain['tenant_id'] ?? 0));
-$listPath = (string) ($list_path ?? '/platform/cuper');
+$listPath = (string) ($list_path ?? '/platform/tenants/' . $tenantId . '/edit');
 $purpose = (string) ($domain['purpose'] ?? 'public');
 if ($purpose === 'arrangor') {
     $purpose = 'organizer';
 }
 $isEdit = (bool) ($is_edit ?? isset($domain['id']));
-$cancelUrl = $listPath . '#tenant-' . $tenantId;
+$cancelUrl = (string) ($cancel_path ?? $listPath . '#domains');
 ?>
 <div class="domain-form-box">
     <h3 class="domain-form-title"><?= $h($form_title) ?></h3>

@@ -20,6 +20,6 @@ $systemCodeHint = TenantTypes::systemCodeHint();
     </p>
     <p class="muted">
         Kun SystemAdmin ser og administrerer plattform-enheter.
-        Plattform og domener vises hierarkisk i tabellen under hver enhet.
+        Domener administreres på redigeringssiden for hver plattform-enhet.
     </p>
 </div>

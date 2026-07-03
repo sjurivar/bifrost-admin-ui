@@ -18,15 +18,6 @@ declare(strict_types=1);
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $search = (string) ($search ?? '');
-$systemRoles = is_array($access['system_roles'] ?? null) ? $access['system_roles'] : [];
-$tenantAccess = is_array($access['tenant_admin_access'] ?? null) ? $access['tenant_admin_access'] : [];
-$hasSystemAdmin = false;
-foreach ($systemRoles as $row) {
-    if (is_array($row) && ($row['role'] ?? '') === 'SystemAdmin') {
-        $hasSystemAdmin = true;
-        break;
-    }
-}
 $selectedUser = is_array($selected_user ?? null) ? $selected_user : null;
 $roleAssignments = is_array($role_assignments ?? null) ? $role_assignments : [];
 $assignmentInlineLimit = (int) ($assignment_inline_limit ?? 5);
@@ -65,79 +56,17 @@ include __DIR__ . '/_user-search-results.php';
                     <?= $h((string) ($selectedUser['name'] ?? '')) ?>
                     <span class="muted">&lt;<?= $h((string) ($selectedUser['email'] ?? '')) ?>&gt;</span>
                 </h2>
-                <a class="btn" href="/platform/roles">Bytt bruker</a>
+                <div class="toolbar">
+                    <a class="btn btn-primary" href="/platform/users/<?= $selected_user_id ?>/edit#roles">Rediger bruker</a>
+                    <a class="btn" href="/platform/roles">Bytt bruker</a>
+                </div>
             </div>
 
-            <h3>Systemroller</h3>
-            <?php if ($systemRoles === []): ?>
-                <p class="muted">Ingen systemroller.</p>
-            <?php else: ?>
-                <ul>
-                    <?php foreach ($systemRoles as $row): ?>
-                        <?php if (!is_array($row)) { continue; } ?>
-                        <li>
-                            <strong><?= $h((string) ($row['role'] ?? '')) ?></strong>
-                            <?php if ($is_system_admin && ($row['role'] ?? '') === 'SystemAdmin'): ?>
-                                <form class="inline-form" method="post" action="/platform/roles/revoke-system">
-                                    <input type="hidden" name="user_id" value="<?= $selected_user_id ?>">
-                                    <button type="submit" class="btn btn-danger">Fjern</button>
-                                </form>
-                            <?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
-
-            <?php if ($is_system_admin && !$hasSystemAdmin): ?>
-                <form method="post" action="/platform/roles/grant-system" class="toolbar">
-                    <input type="hidden" name="user_id" value="<?= $selected_user_id ?>">
-                    <button type="submit" class="btn btn-primary">Gi SystemAdmin</button>
-                </form>
-            <?php endif; ?>
-
-            <h3>Cup-tilganger (CupAdmin)</h3>
-            <?php if ($tenantAccess === []): ?>
-                <p class="muted">Ingen cup-tilganger.</p>
-            <?php else: ?>
-                <table>
-                    <thead><tr><th>Cup</th><th>Rolle</th><th></th></tr></thead>
-                    <tbody>
-                    <?php foreach ($tenantAccess as $row): ?>
-                        <?php if (!is_array($row)) { continue; } ?>
-                        <tr>
-                            <td><?= $h((string) ($row['tenant_name'] ?? '')) ?> (<?= $h((string) ($row['tenant_slug'] ?? '')) ?>)</td>
-                            <td><?= $h((string) ($row['role'] ?? '')) ?></td>
-                            <td>
-                                <form class="inline-form" method="post" action="/platform/roles/revoke-tenant">
-                                    <input type="hidden" name="user_id" value="<?= $selected_user_id ?>">
-                                    <input type="hidden" name="access_id" value="<?= (int) ($row['id'] ?? 0) ?>">
-                                    <button type="submit" class="btn btn-danger">Fjern</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-
-            <form method="post" action="/platform/roles/grant-tenant" class="form-grid">
-                <input type="hidden" name="user_id" value="<?= $selected_user_id ?>">
-                <div>
-                    <label for="tenant_id">Gi CupAdmin for cup</label>
-                    <select id="tenant_id" name="tenant_id" required>
-                        <option value="">— Velg cup —</option>
-                        <?php foreach ($tenants as $tenant): ?>
-                            <?php if (!is_array($tenant) || ($tenant['tenant_type'] ?? '') !== 'cup') { continue; } ?>
-                            <option value="<?= (int) ($tenant['id'] ?? 0) ?>">
-                                <?= $h((string) ($tenant['name'] ?? '')) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div>
-                    <button type="submit" class="btn btn-primary">Gi CupAdmin</button>
-                </div>
-            </form>
+            <?php
+            $user_id = $selected_user_id;
+            $role_action_mode = 'roles';
+            include __DIR__ . '/_user-roles-section.php';
+            ?>
         <?php endif; ?>
     </section>
 <?php endif; ?>

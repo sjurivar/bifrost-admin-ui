@@ -64,7 +64,7 @@ final class PlatformUsersController
             Session::setFlash('success', 'Bruker opprettet');
             $id = (int) ($result['data']['user']['id'] ?? 0);
 
-            return Response::redirect($id > 0 ? '/platform/users/' . $id : '/platform/users');
+            return Response::redirect($id > 0 ? '/platform/users/' . $id . '/edit' : '/platform/users');
         }
 
         $tenants = $client->adminTenants();
@@ -89,14 +89,12 @@ final class PlatformUsersController
             return Response::redirect('/platform/users');
         }
 
-        $tenants = $client->adminTenants();
-
-        return AdminView::renderContent('platform.users', 'admin/platform/users-form', [
-            'profile' => $result['data']['user'] ?? [],
-            'tenants' => $tenants['ok'] ? ($tenants['data']['tenants'] ?? []) : [],
-            'form_action' => '/platform/users/' . $id . '/edit',
-            'form_title' => 'Rediger bruker',
-        ]);
+        return $this->renderUserForm(
+            $id,
+            $result['data']['user'] ?? [],
+            '/platform/users/' . $id . '/edit',
+            'Rediger bruker',
+        );
     }
 
     public function update(int $id): array
@@ -108,20 +106,74 @@ final class PlatformUsersController
         if ($result['ok']) {
             Session::setFlash('success', 'Lagret');
 
-            return Response::redirect('/platform/users/' . $id);
+            return Response::redirect($this->editUrlForUser($id));
         }
 
         $body['id'] = $id;
-        $tenants = $client->adminTenants();
 
-        return AdminView::renderContent('platform.users', 'admin/platform/users-form', [
-            'profile' => $body,
-            'tenants' => $tenants['ok'] ? ($tenants['data']['tenants'] ?? []) : [],
-            'form_action' => '/platform/users/' . $id . '/edit',
-            'form_title' => 'Rediger bruker',
-            'errors' => $result['errors'] ?? [],
-            'error' => $result['error'] ?? 'Kunne ikke lagre',
+        return $this->renderUserForm(
+            $id,
+            $body,
+            '/platform/users/' . $id . '/edit',
+            'Rediger bruker',
+            $result['errors'] ?? [],
+            $result['error'] ?? 'Kunne ikke lagre',
+        );
+    }
+
+    public function grantSystemRole(int $id): array
+    {
+        $client = new BackendApiClient();
+        $result = $client->grantSystemRole($id, ['role' => 'SystemAdmin']);
+        Session::setFlash(
+            $result['ok'] ? 'success' : 'error',
+            $result['ok'] ? 'SystemAdmin gitt' : ($result['error'] ?? 'Kunne ikke gi rolle'),
+            $result['errors'] ?? []
+        );
+
+        return Response::redirect($this->editUrlForUser($id));
+    }
+
+    public function revokeSystemRole(int $id): array
+    {
+        $client = new BackendApiClient();
+        $result = $client->revokeSystemRole($id, 'SystemAdmin');
+        Session::setFlash(
+            $result['ok'] ? 'success' : 'error',
+            $result['ok'] ? 'SystemAdmin fjernet' : ($result['error'] ?? 'Kunne ikke fjerne rolle')
+        );
+
+        return Response::redirect($this->editUrlForUser($id));
+    }
+
+    public function grantTenantAccess(int $id): array
+    {
+        $tenantId = (int) ($_POST['tenant_id'] ?? 0);
+        $client = new BackendApiClient();
+        $result = $client->grantTenantAccess($id, [
+            'tenant_id' => $tenantId,
+            'role' => 'CupAdmin',
         ]);
+        Session::setFlash(
+            $result['ok'] ? 'success' : 'error',
+            $result['ok'] ? 'CupAdmin gitt' : ($result['error'] ?? 'Kunne ikke gi tilgang'),
+            $result['errors'] ?? []
+        );
+
+        return Response::redirect($this->editUrlForUser($id));
+    }
+
+    public function revokeTenantAccess(int $id): array
+    {
+        $accessId = (int) ($_POST['access_id'] ?? 0);
+        $client = new BackendApiClient();
+        $result = $client->revokeTenantAccess($id, $accessId);
+        Session::setFlash(
+            $result['ok'] ? 'success' : 'error',
+            $result['ok'] ? 'Tilgang fjernet' : ($result['error'] ?? 'Kunne ikke fjerne tilgang')
+        );
+
+        return Response::redirect($this->editUrlForUser($id));
     }
 
     public function deactivate(int $id): array
@@ -155,5 +207,48 @@ final class PlatformUsersController
         }
 
         return $body;
+    }
+
+    private function editUrlForUser(int $id): string
+    {
+        return '/platform/users/' . $id . '/edit#roles';
+    }
+
+    /**
+     * @param array<string, mixed> $profile
+     * @param array<string, string> $errors
+     */
+    private function renderUserForm(
+        int $id,
+        array $profile,
+        string $formAction,
+        string $formTitle,
+        array $errors = [],
+        ?string $error = null,
+    ): array {
+        $client = new BackendApiClient();
+        $tenants = $client->adminTenants();
+        $access = null;
+        $accessApiError = null;
+        if ($id > 0) {
+            $accessResult = $client->adminUserAccess($id);
+            if ($accessResult['ok']) {
+                $access = $accessResult['data'];
+            } else {
+                $accessApiError = $accessResult['error'] ?? 'Kunne ikke hente roller';
+            }
+        }
+
+        return AdminView::renderContent('platform.users', 'admin/platform/users-form', [
+            'profile' => $profile,
+            'tenants' => $tenants['ok'] ? ($tenants['data']['tenants'] ?? []) : [],
+            'form_action' => $formAction,
+            'form_title' => $formTitle,
+            'errors' => $errors,
+            'error' => $error,
+            'access' => $access,
+            'access_api_error' => $accessApiError,
+            'is_system_admin' => AdminView::isSystemAdmin(Session::getAuth()),
+        ]);
     }
 }

@@ -62,11 +62,11 @@ version_check() {
 }
 
 case "$MODE" in
-  public-ui|backend|admin-ui)
+  public-ui|backend|admin-ui|arrangor-ui)
     case "$MODE" in
       public-ui) curl_check "$APP_URL/health" "health" ;;
       backend) curl_check "$APP_URL/api/health" "api/health" ;;
-      admin-ui) curl_check "$APP_URL/health" "health" ;;
+      admin-ui|arrangor-ui) curl_check "$APP_URL/health" "health" ;;
     esac
     version_check "$APP_URL/version.json"
     ;;

@@ -12,6 +12,12 @@ use App\Support\TenantTypes;
 /** @var array<string, mixed>|null $user */
 /** @var string|null $preset_type */
 /** @var string $cancel_path */
+/** @var list<array<string, mixed>>|null $domains */
+/** @var array<string, mixed>|null $edit_domain */
+/** @var array<string, mixed>|null $add_domain_form */
+/** @var array<string, string> $domain_errors */
+/** @var string|null $domain_error */
+/** @var string|null $domains_api_error */
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $systemCodeLabel = TenantTypes::systemCodeLabel();
@@ -29,6 +35,7 @@ if (is_array($user)) {
 }
 $isCreate = $tenant === null || !isset($tenant['id']);
 $data = is_array($tenant) ? $tenant : [];
+$tenantId = (int) ($data['id'] ?? 0);
 ?>
 <h1><?= $h($form_title) ?></h1>
 
@@ -79,3 +86,12 @@ $data = is_array($tenant) ? $tenant : [];
         <a class="btn" href="<?= $h($cancelPath) ?>">Avbryt</a>
     </div>
 </form>
+
+<?php if (!$isCreate && $tenantId > 0): ?>
+    <?php
+    $tenant_id = $tenantId;
+    $domains = is_array($domains ?? null) ? $domains : [];
+    $list_path = '/platform/tenants/' . $tenantId . '/edit';
+    include __DIR__ . '/_domains-section.php';
+    ?>
+<?php endif; ?>

@@ -57,6 +57,10 @@ return function (array $app): Router {
     $router->get('/platform/users/{id}/edit', fn (int $id) => $users->editForm($id));
     $router->post('/platform/users/{id}/edit', fn (int $id) => $users->update($id));
     $router->post('/platform/users/{id}/deactivate', fn (int $id) => $users->deactivate($id));
+    $router->post('/platform/users/{id}/grant-system', fn (int $id) => $users->grantSystemRole($id));
+    $router->post('/platform/users/{id}/revoke-system', fn (int $id) => $users->revokeSystemRole($id));
+    $router->post('/platform/users/{id}/grant-tenant', fn (int $id) => $users->grantTenantAccess($id));
+    $router->post('/platform/users/{id}/revoke-tenant', fn (int $id) => $users->revokeTenantAccess($id));
 
     $router->get('/platform/roles/assignments/{role}', fn (string $role) => $roles->assignments($role));
     $router->get('/platform/roles', fn () => $roles->index());
@@ -66,6 +70,9 @@ return function (array $app): Router {
     $router->post('/platform/roles/revoke-tenant', fn () => $roles->revokeTenantAccess());
 
     $router->get('/platform/organizations', fn () => $organizations->index());
+    $router->get('/platform/organizations/approvals', fn () => $organizations->approvals());
+    $router->post('/platform/organizations/approvals/{id}/approve', fn (int $id) => $organizations->approveApplication($id));
+    $router->post('/platform/organizations/approvals/{id}/reject', fn (int $id) => $organizations->rejectApplication($id));
     $router->get('/platform/organizations/new', fn () => $organizations->createForm());
     $router->post('/platform/organizations', fn () => $organizations->create());
     $router->get('/platform/organizations/{id}', fn (int $id) => $organizations->show($id));
@@ -75,11 +82,18 @@ return function (array $app): Router {
     $router->post('/platform/organizations/{id}/members', fn (int $id) => $organizations->addMember($id));
     $router->post('/platform/organizations/{id}/members/{memberId}/delete', fn (int $id, int $memberId) => $organizations->removeMember($id, $memberId));
 
-    $router->get('/cup/seasons', fn () => $cupSeasons->index());
+    $router->get('/cup/oppsett', fn () => $cupSeasons->index());
+    $router->get('/cup/oppsett/{tenantId}', fn (int $tenantId) => $cupSeasons->show($tenantId));
+    $router->post('/cup/oppsett/{tenantId}/seasons', fn (int $tenantId) => $cupSeasons->createSeason($tenantId));
+    $router->post('/cup/oppsett/{tenantId}/rounds', fn (int $tenantId) => $cupSeasons->createRoundFromPost($tenantId));
+    $router->post('/cup/oppsett/{tenantId}/rounds/{roundId}/edit', fn (int $tenantId, int $roundId) => $cupSeasons->updateRoundFromPost($tenantId, $roundId));
+    $router->post('/cup/oppsett/{tenantId}/seasons/{seasonId}/rounds', fn (int $tenantId, int $seasonId) => $cupSeasons->saveSeasonRounds($tenantId, $seasonId));
+    $router->post('/cup/oppsett/{tenantId}/classes', fn (int $tenantId) => $cupSeasons->createClassFromPost($tenantId));
+    $router->post('/cup/oppsett/{tenantId}/classes/{classId}/edit', fn (int $tenantId, int $classId) => $cupSeasons->updateClassFromPost($tenantId, $classId));
+    $router->post('/cup/oppsett/{tenantId}/seasons/{seasonId}/organizer-mode', fn (int $tenantId, int $seasonId) => $cupSeasons->updateOrganizerMode($tenantId, $seasonId));
+    $router->post('/cup/oppsett/seasons/{id}/cup-standings', fn (int $id) => $cupSeasons->updateCupStandings($id));
+    $router->get('/cup/seasons', fn () => $cupSeasons->indexLegacy());
     $router->get('/cup/experience', fn () => $cupExperience->index());
-    $router->post('/cup/seasons', fn () => $cupSeasons->createSeason());
-    $router->post('/cup/seasons/rounds', fn () => $cupSeasons->createRoundFromPost());
-    $router->post('/cup/seasons/{id}/cup-standings', fn (int $id) => $cupSeasons->updateCupStandings($id));
 
     $platformPaths = [
         '/platform/cuper',
@@ -87,7 +101,8 @@ return function (array $app): Router {
         '/platform/users',
         '/platform/roles',
         '/platform/organizations',
-        '/cup/seasons',
+        '/platform/organizations/approvals',
+        '/cup/oppsett',
         '/cup/experience',
     ];
 

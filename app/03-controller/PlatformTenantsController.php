@@ -33,7 +33,7 @@ final class PlatformTenantsController
 
     public function domainsLegacy(): array
     {
-        Session::setFlash('info', 'Domener administreres på Cup- og Plattform-sidene under hver enhet.');
+        Session::setFlash('info', 'Domener administreres på redigeringssiden for hver cup eller plattform-enhet.');
 
         return Response::redirect('/platform/cuper');
     }
@@ -74,9 +74,8 @@ final class PlatformTenantsController
         }
 
         $editDomainId = (int) ($_GET['edit_domain'] ?? 0);
-        $url = $this->listUrlForTenant($id, $editDomainId > 0 ? $editDomainId : null);
 
-        return Response::redirect($url);
+        return Response::redirect($this->editUrlForTenant($id, $editDomainId > 0 ? $editDomainId : null));
     }
 
     public function createDomain(int $tenantId): array
@@ -88,12 +87,12 @@ final class PlatformTenantsController
         if ($result['ok']) {
             Session::setFlash('success', 'Domene lagt til');
 
-            return Response::redirect($this->listUrlForTenant($tenantId));
+            return Response::redirect($this->editUrlForTenant($tenantId));
         }
 
         $body['tenant_id'] = $tenantId;
 
-        return $this->renderIndexWithDomainError($tenantId, null, $body, $result['errors'] ?? [], $result['error'] ?? 'Kunne ikke lagre domene');
+        return $this->renderEditWithDomainError($tenantId, null, $body, $result['errors'] ?? [], $result['error'] ?? 'Kunne ikke lagre domene');
     }
 
     public function updateDomain(int $tenantId, int $domainId): array
@@ -105,13 +104,13 @@ final class PlatformTenantsController
         if ($result['ok']) {
             Session::setFlash('success', 'Domene lagret');
 
-            return Response::redirect($this->listUrlForTenant($tenantId));
+            return Response::redirect($this->editUrlForTenant($tenantId));
         }
 
         $body['id'] = $domainId;
         $body['tenant_id'] = $tenantId;
 
-        return $this->renderIndexWithDomainError($tenantId, $domainId, $body, $result['errors'] ?? [], $result['error'] ?? 'Kunne ikke lagre');
+        return $this->renderEditWithDomainError($tenantId, $domainId, $body, $result['errors'] ?? [], $result['error'] ?? 'Kunne ikke lagre');
     }
 
     public function deleteDomain(int $tenantId, int $domainId): array
@@ -123,7 +122,7 @@ final class PlatformTenantsController
             $result['ok'] ? 'Domene fjernet' : ($result['error'] ?? 'Kunne ikke fjerne domene')
         );
 
-        return Response::redirect($this->listUrlForTenant($tenantId));
+        return Response::redirect($this->editUrlForTenant($tenantId));
     }
 
     public function editForm(int $id): array
@@ -142,13 +141,7 @@ final class PlatformTenantsController
             return $redirect;
         }
 
-        return AdminView::renderContent(TenantTypes::menuIdForType($type), 'admin/platform/tenants-form', [
-            'tenant' => $tenant,
-            'form_action' => '/platform/tenants/' . $id . '/edit',
-            'form_title' => 'Rediger',
-            'preset_type' => null,
-            'cancel_path' => TenantTypes::listPathForType($type),
-        ]);
+        return $this->renderEditForm($id, $tenant, $type);
     }
 
     public function update(int $id): array
@@ -166,20 +159,12 @@ final class PlatformTenantsController
         if ($result['ok']) {
             Session::setFlash('success', 'Lagret');
 
-            return Response::redirect($this->listUrlForTenant($id));
+            return Response::redirect($this->editUrlForTenant($id));
         }
 
         $body['id'] = $id;
 
-        return AdminView::renderContent(TenantTypes::menuIdForType($existingType), 'admin/platform/tenants-form', [
-            'tenant' => $body,
-            'form_action' => '/platform/tenants/' . $id . '/edit',
-            'form_title' => 'Rediger',
-            'preset_type' => null,
-            'cancel_path' => TenantTypes::listPathForType($existingType),
-            'errors' => $result['errors'] ?? [],
-            'error' => $result['error'] ?? 'Kunne ikke lagre',
-        ]);
+        return $this->renderEditForm($id, $body, $existingType, null, $result['errors'] ?? [], $result['error'] ?? 'Kunne ikke lagre');
     }
 
     public function deactivate(int $id): array
@@ -200,10 +185,7 @@ final class PlatformTenantsController
         return Response::redirect($listPath);
     }
 
-    /**
-     * @param array{tenant_id: int, edit_domain_id: int|null, form: array<string, mixed>, errors: array<string, string>, error: string}|null $domainFormState
-     */
-    private function index(string $typeFilter, string $pageId, ?array $domainFormState = null): array
+    private function index(string $typeFilter, string $pageId): array
     {
         $client = new BackendApiClient();
         $result = $client->adminTenants();
@@ -218,28 +200,84 @@ final class PlatformTenantsController
                 continue;
             }
             $tenantId = (int) ($tenant['id'] ?? 0);
-            $domains = [];
-            $domainsApiError = null;
+            $domainCount = 0;
             if ($tenantId > 0) {
                 $domainsResult = $client->adminDomains($tenantId);
                 if ($domainsResult['ok'] && is_array($domainsResult['data']['domains'] ?? null)) {
-                    $domains = $domainsResult['data']['domains'];
-                } else {
-                    $domainsApiError = $domainsResult['error'] ?? 'Kunne ikke hente domener';
+                    $domainCount = count($domainsResult['data']['domains']);
                 }
             }
-            $filtered[$i]['domains'] = $domains;
-            $filtered[$i]['domain_count'] = count($domains);
-            $filtered[$i]['domains_api_error'] = $domainsApiError;
+            $filtered[$i]['domain_count'] = $domainCount;
         }
 
         return AdminView::renderContent($pageId, 'admin/platform/tenants-list', [
             'tenants' => $filtered,
             'type_filter' => $typeFilter,
             'api_error' => $result['ok'] ? null : ($result['error'] ?? 'Kunne ikke hente liste'),
-            'domain_form_state' => $domainFormState,
-            'edit_tenant_id' => (int) ($_GET['edit_tenant'] ?? 0),
-            'edit_domain_id' => (int) ($_GET['edit_domain'] ?? 0),
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $tenant
+     * @param array{edit_domain_id: int|null, form: array<string, mixed>, errors: array<string, string>, error: string}|null $domainFormState
+     * @param array<string, string> $errors
+     */
+    private function renderEditForm(
+        int $id,
+        array $tenant,
+        string $type,
+        ?array $domainFormState = null,
+        array $errors = [],
+        ?string $error = null,
+    ): array {
+        $client = new BackendApiClient();
+        $domains = [];
+        $domainsApiError = null;
+        $domainsResult = $client->adminDomains($id);
+        if ($domainsResult['ok'] && is_array($domainsResult['data']['domains'] ?? null)) {
+            $domains = $domainsResult['data']['domains'];
+        } else {
+            $domainsApiError = $domainsResult['error'] ?? 'Kunne ikke hente domener';
+        }
+
+        $editDomain = null;
+        $addDomainForm = null;
+        $domainErrors = [];
+        $domainError = null;
+        $editDomainId = (int) ($_GET['edit_domain'] ?? 0);
+
+        if ($domainFormState !== null) {
+            $domainErrors = is_array($domainFormState['errors'] ?? null) ? $domainFormState['errors'] : [];
+            $domainError = isset($domainFormState['error']) ? (string) $domainFormState['error'] : null;
+            $stateEditId = $domainFormState['edit_domain_id'] ?? null;
+            if ($stateEditId !== null && (int) $stateEditId > 0) {
+                $editDomain = is_array($domainFormState['form'] ?? null) ? $domainFormState['form'] : null;
+            } else {
+                $addDomainForm = is_array($domainFormState['form'] ?? null) ? $domainFormState['form'] : ['tenant_id' => $id];
+            }
+        } elseif ($editDomainId > 0) {
+            foreach ($domains as $row) {
+                if (is_array($row) && (int) ($row['id'] ?? 0) === $editDomainId) {
+                    $editDomain = $row;
+                    break;
+                }
+            }
+        }
+
+        return AdminView::renderContent(TenantTypes::menuIdForType($type), 'admin/platform/tenants-form', [
+            'tenant' => $tenant,
+            'form_action' => '/platform/tenants/' . $id . '/edit',
+            'form_title' => 'Rediger',
+            'preset_type' => null,
+            'cancel_path' => TenantTypes::listPathForType($type),
+            'errors' => $errors,
+            'error' => $error,
+            'domains' => $domains,
+            'domains_api_error' => $domainsApiError,
+            'edit_domain' => $editDomain,
+            'add_domain_form' => $addDomainForm,
+            'domain_errors' => $domainErrors,
+            'domain_error' => $domainError,
         ]);
     }
 
@@ -247,7 +285,7 @@ final class PlatformTenantsController
      * @param array<string, mixed> $form
      * @param array<string, string> $errors
      */
-    private function renderIndexWithDomainError(
+    private function renderEditWithDomainError(
         int $tenantId,
         ?int $editDomainId,
         array $form,
@@ -256,13 +294,19 @@ final class PlatformTenantsController
     ): array {
         $client = new BackendApiClient();
         $tenantResult = $client->adminTenant($tenantId);
-        $type = (string) ($tenantResult['data']['tenant']['tenant_type'] ?? 'cup');
+        if (!$tenantResult['ok']) {
+            Session::setFlash('error', $tenantResult['error'] ?? 'Fant ikke enheten');
+
+            return Response::redirect('/platform/cuper');
+        }
+
+        $tenant = $tenantResult['data']['tenant'] ?? [];
+        $type = (string) ($tenant['tenant_type'] ?? 'cup');
         if (TenantTypes::isSystemAdminOnlyType($type) && ($redirect = $this->requireSystemAdmin())) {
             return $redirect;
         }
 
-        return $this->index($type, TenantTypes::menuIdForType($type), [
-            'tenant_id' => $tenantId,
+        return $this->renderEditForm($tenantId, $tenant, $type, [
             'edit_domain_id' => $editDomainId,
             'form' => $form,
             'errors' => $errors,
@@ -270,21 +314,14 @@ final class PlatformTenantsController
         ]);
     }
 
-    private function listUrlForTenant(int $tenantId, ?int $editDomainId = null): string
+    private function editUrlForTenant(int $tenantId, ?int $editDomainId = null): string
     {
-        $client = new BackendApiClient();
-        $result = $client->adminTenant($tenantId);
-        $listPath = '/platform/cuper';
-        if ($result['ok'] && is_array($result['data']['tenant'] ?? null)) {
-            $listPath = TenantTypes::listPathForType((string) ($result['data']['tenant']['tenant_type'] ?? 'cup'));
-        }
-
         $query = '';
         if ($editDomainId !== null && $editDomainId > 0) {
-            $query = '?edit_tenant=' . $tenantId . '&edit_domain=' . $editDomainId;
+            $query = '?edit_domain=' . $editDomainId;
         }
 
-        return $listPath . $query . '#tenant-' . $tenantId;
+        return '/platform/tenants/' . $tenantId . '/edit' . $query . '#domains';
     }
 
     private function createForm(string $presetType): array

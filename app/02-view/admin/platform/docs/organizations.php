@@ -5,7 +5,7 @@ declare(strict_types=1);
 <div class="doc-box" role="note" aria-label="Forklaring">
     <h2>Hva er en organisasjon?</h2>
     <p>
-        <strong>Organisasjoner</strong> er arrangører, skytterlag og klubber knyttet til en cup.
+        <strong>Arrangører</strong> er skytterlag, klubber og andre arrangører knyttet til en cup.
         I Bifrost lagres de i <code>organizations</code> (medlemmer i <code>organization_members</code>).
     </p>
     <p class="muted">

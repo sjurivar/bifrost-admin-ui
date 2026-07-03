@@ -194,6 +194,42 @@ final class PlatformOrganizationsController
         return Response::redirect('/platform/organizations/' . $id . '#medlemmer');
     }
 
+    public function approvals(): array
+    {
+        $client = new BackendApiClient();
+        $tenantId = (int) ($_GET['tenant_id'] ?? 0);
+        $seasonId = (int) ($_GET['season_id'] ?? 0);
+        $result = $client->adminOrganizationApprovals(
+            $tenantId > 0 ? $tenantId : null,
+            $seasonId > 0 ? $seasonId : null,
+        );
+
+        return AdminView::renderContent('platform.organizations.approvals', 'admin/platform/organizations-approvals', [
+            'approvals' => $result['ok'] ? ($result['data']['approvals'] ?? []) : [],
+            'cup_tenants' => $this->cupTenants($client->adminTenants()),
+            'tenant_id' => $tenantId,
+            'season_id' => $seasonId,
+            'api_error' => $result['ok'] ? null : ($result['error'] ?? 'Kunne ikke hente søknader'),
+        ]);
+    }
+
+    public function approveApplication(int $id): array
+    {
+        $result = (new BackendApiClient())->approveOrganizationApplication($id);
+        Session::setFlash($result['ok'] ? 'success' : 'error', $result['ok'] ? 'Arrangør godkjent' : ($result['error'] ?? 'Feil'));
+
+        return Response::redirect('/platform/organizations/approvals');
+    }
+
+    public function rejectApplication(int $id): array
+    {
+        $reason = trim((string) ($_POST['rejection_reason'] ?? ''));
+        $result = (new BackendApiClient())->rejectOrganizationApplication($id, ['rejection_reason' => $reason]);
+        Session::setFlash($result['ok'] ? 'success' : 'error', $result['ok'] ? 'Søknad avslått' : ($result['error'] ?? 'Feil'));
+
+        return Response::redirect('/platform/organizations/approvals');
+    }
+
     /** @param array{ok: bool, data?: array<string, mixed>|null} $tenantsResult @return list<array<string, mixed>> */
     private function cupTenants(array $tenantsResult): array
     {

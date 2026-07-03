@@ -20,6 +20,6 @@ $systemCodeHint = TenantTypes::systemCodeHint();
     </p>
     <p class="muted">
         CupAdmin administrerer bare cuper de har tilgang til.
-        Cup og tilhørende domener vises hierarkisk i tabellen. Legg til og rediger domener under hver cup-rad.
+        Domener administreres på redigeringssiden for hver cup.
     </p>
 </div>

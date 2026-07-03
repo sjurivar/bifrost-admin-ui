@@ -269,6 +269,39 @@ final class BackendApiClient
     }
 
     /**
+     * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string|null, errors?: array<string, string>}
+     */
+    public function adminOrganizationApprovals(?int $tenantId = null, ?int $seasonId = null): array
+    {
+        $query = [];
+        if ($tenantId !== null && $tenantId > 0) {
+            $query[] = 'tenant_id=' . $tenantId;
+        }
+        if ($seasonId !== null && $seasonId > 0) {
+            $query[] = 'season_id=' . $seasonId;
+        }
+        $path = '/api/admin/organization-season-approvals';
+        if ($query !== []) {
+            $path .= '?' . implode('&', $query);
+        }
+
+        return $this->get($path);
+    }
+
+    public function approveOrganizationApplication(int $id): array
+    {
+        return $this->post('/api/admin/organization-season-approvals/' . $id . '/approve', []);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    public function rejectOrganizationApplication(int $id, array $body): array
+    {
+        return $this->post('/api/admin/organization-season-approvals/' . $id . '/reject', $body);
+    }
+
+    /**
      * @param array<string, mixed> $body
      * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string|null, errors?: array<string, string>}
      */
@@ -340,6 +373,33 @@ final class BackendApiClient
     public function createAdminSeasonRound(int $seasonId, array $body): array
     {
         return $this->post('/api/admin/seasons/' . $seasonId . '/rounds', $body);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string|null, errors?: array<string, string>}
+     */
+    public function updateAdminRound(int $roundId, array $body): array
+    {
+        return $this->put('/api/admin/rounds/' . $roundId, $body);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string|null, errors?: array<string, string>}
+     */
+    public function createAdminSeasonClass(int $seasonId, array $body): array
+    {
+        return $this->post('/api/admin/seasons/' . $seasonId . '/classes', $body);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array{ok: bool, status: int, data: array<string, mixed>|null, error: string|null, errors?: array<string, string>}
+     */
+    public function updateAdminClass(int $classId, array $body): array
+    {
+        return $this->put('/api/admin/classes/' . $classId, $body);
     }
 
     /**

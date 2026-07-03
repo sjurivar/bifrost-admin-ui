@@ -8,11 +8,7 @@ use App\Support\TenantTypes;
 /** @var list<array<string, mixed>> $tenants */
 /** @var string $type_filter */
 /** @var string|null $api_error */
-/** @var array{type: string, message: string, errors: array<string, string>}|null $flash */
 /** @var array<string, mixed>|null $user */
-/** @var array{tenant_id: int, edit_domain_id: int|null, form: array<string, mixed>, errors: array<string, string>, error: string}|null $domain_form_state */
-/** @var int $edit_tenant_id */
-/** @var int $edit_domain_id */
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $systemCodeLabel = TenantTypes::systemCodeLabel();
@@ -29,9 +25,6 @@ if (is_array($user)) {
         }
     }
 }
-$domain_form_state = is_array($domain_form_state ?? null) ? $domain_form_state : null;
-$edit_tenant_id = (int) ($edit_tenant_id ?? 0);
-$edit_domain_id = (int) ($edit_domain_id ?? 0);
 ?>
 <?php include __DIR__ . '/../_flash.php'; ?>
 
@@ -58,7 +51,6 @@ $edit_domain_id = (int) ($edit_domain_id ?? 0);
     <?php
     $rows = $tenants;
     $system_code_label = $systemCodeLabel;
-    $list_path = $listPath;
     include __DIR__ . '/_tenant-table.php';
     ?>
 <?php endif; ?>

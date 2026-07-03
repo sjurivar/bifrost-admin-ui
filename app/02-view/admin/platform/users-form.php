@@ -8,12 +8,19 @@ declare(strict_types=1);
 /** @var string $form_title */
 /** @var array<string, string> $errors */
 /** @var string|null $error */
+/** @var array<string, mixed>|null $access */
+/** @var string|null $access_api_error */
+/** @var bool|null $is_system_admin */
+/** @var array{type: string, message: string, errors: array<string, string>}|null $flash */
 
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $isCreate = $profile === null || !isset($profile['id']);
 $data = is_array($profile) ? $profile : [];
 $selectedTenant = (int) ($data['first_registered_tenant_id'] ?? 0);
+$userId = (int) ($data['id'] ?? 0);
 ?>
+<?php include __DIR__ . '/../_flash.php'; ?>
+
 <h1><?= $h($form_title) ?></h1>
 
 <?php include __DIR__ . '/../_form-errors.php'; ?>
@@ -59,3 +66,11 @@ $selectedTenant = (int) ($data['first_registered_tenant_id'] ?? 0);
         <a class="btn" href="/platform/users">Avbryt</a>
     </div>
 </form>
+
+<?php if (!$isCreate && $userId > 0): ?>
+    <?php
+    $user_id = $userId;
+    $role_action_mode = 'user';
+    include __DIR__ . '/_user-roles-section.php';
+    ?>
+<?php endif; ?>

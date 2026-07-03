@@ -252,6 +252,10 @@ foreach ($menuSections as $section) {
         tr.row-editing td { background: #f7faf8; }
         .type-section-title { margin: 0 0 0.35rem; font-size: 1.1rem; }
         .type-section-lead { margin: 0 0 0.75rem; }
+        .type-subsection-title { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
+        .roles-section .domain-form-box { margin-top: 1rem; }
+        .breadcrumb { margin: 0 0 0.75rem; font-size: 0.92rem; }
+        .breadcrumb a { color: var(--accent); }
         .inline-form { display: inline; }
         @media (max-width: 900px) {
             .admin-shell { flex-direction: column; }
